@@ -1,8 +1,5 @@
 import './stimulus_bootstrap.js';
 import 'bootstrap';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import './styles/fonts.css';
-import './styles/app.css';
 import Alpine from 'alpinejs';
 import {
     ANNEES,

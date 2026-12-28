@@ -58,6 +58,12 @@
         repas au foyer <span x-text="eur2(Y.foyer)"></span>, plafond <span x-text="eur2(Y.plafond)"></span>,
         abattement 10 % de <span x-text="eur(Y.min)"></span> à <span x-text="eur(Y.max)"></span>,
         barème kilométrique DGFiP. Vérifiez votre situation sur impots.gouv.fr.
+        <template x-if="Y.provisoire">
+            <span class="d-block mt-1" style="color: var(--fr-danger)">
+                Barèmes <span x-text="sim ? sim.annee : ''"></span> provisoires : abattement de 10 % issu de la loi de finances
+                en attente de promulgation, barème kilométrique en attente de l'arrêté annuel.
+            </span>
+        </template>
     </div>
 </div>
 {% endblock %}
