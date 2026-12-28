@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Etat du projet
 
-Squelette Symfony 8.1 (PHP >= 8.4) avec CI qualite complete en place (PR #2 mergee). Premiere fonctionnalite en place : le simulateur de frais reels (route /, 100 % cote client — moteur fiscal assets/js/engine.js, composant Alpine assets/app.js, partials templates/simulateur/). Les simulations vivent en localStorage (cle fr2026_sims), la BDD reste dormante. Tests : smoke test (boot du Kernel), test fonctionnel du controleur, et 14 tests node du moteur fiscal. `graphify-out/` contient un graphe de connaissances genere, pas du code applicatif. Les specs et plans d'implementation sont archives dans `docs/superpowers/`.
+Squelette Symfony 8.2 (PHP >= 8.4) avec CI qualite complete en place (PR #2 mergee). Premiere fonctionnalite en place : le simulateur de frais reels (route /, 100 % cote client — moteur fiscal assets/js/engine.js, composant Alpine assets/app.js, partials templates/simulateur/). Les simulations vivent en localStorage (cle fr2026_sims), la BDD reste dormante. Tests : smoke test (boot du Kernel), test fonctionnel du controleur, et 14 tests node du moteur fiscal. `graphify-out/` contient un graphe de connaissances genere, pas du code applicatif. Les specs et plans d'implementation sont archives dans `docs/superpowers/`.
 
 ## Commandes
 
@@ -19,7 +19,7 @@ symfony serve -d
 
 # Dependances
 composer install
-composer require <package>   # Flex contraint les paquets symfony/* a 8.1.* (extra.symfony.require)
+composer require <package>   # Flex contraint les paquets symfony/* a 8.2.* (extra.symfony.require)
 
 # Tests
 php bin/phpunit                                  # toute la suite (ou : composer test)
@@ -57,8 +57,8 @@ php bin/console importmap:require <package>      # ajouter une dependance JS
 ### Backend
 
 - Kernel micro (`src/Kernel.php`, `MicroKernelTrait`). Autoload PSR-4 : `App\` → `src/`, `App\Tests\` → `tests/`.
-- Configuration dans `config/packages/*.yaml` avec des blocs `when@dev` / `when@test` / `when@prod` dans le meme fichier — verifier l'environnement vise avant de modifier une valeur.
-- Routes declarees par attributs PHP sur les controleurs (`config/routes.yaml` importe `src/Controller/`). Services autowires/autoconfigures sur tout le namespace `App\` (`config/services.yaml`), a l'exclusion de `Entity/`, `DependencyInjection/` et `Kernel.php` — pas besoin d'enregistrer les services manuellement.
+- Configuration dans `config/packages/*.yaml` avec des blocs `when@dev` / `when@test` / `when@prod` dans le meme fichier — verifier l'environnement vise avant de modifier une valeur. Depuis Symfony 8.2, chaque composant se configure sous sa propre cle racine (`messenger:`, `mailer:`, `router:`...), plus sous `framework:`.
+- Routes declarees par attributs PHP sur les controleurs (`config/routes.yaml` importe `src/Controller/`). Services autowires/autoconfigures sur tout le namespace `App\` (`config/services.yaml`), sans liste d'exclusion explicite — pas besoin d'enregistrer les services manuellement.
 - **Messenger** : transport Doctrine. `SendEmailMessage`, `ChatMessage` et `SmsMessage` sont routes vers le transport `async` — rien ne part sans un worker `messenger:consume async` actif. Echecs vers le transport `failed`, 3 retries avec multiplicateur 2.
 - **Securite** : provider d'utilisateurs en memoire (placeholder du squelette), aucune vraie authentification configuree. Le firewall `main` est `lazy`.
 - **Mail** : `MAILER_DSN=null://null` par defaut ; le conteneur Mailpit (SMTP 1025, UI 8025) est disponible pour tester en dev.
@@ -68,7 +68,7 @@ php bin/console importmap:require <package>      # ajouter une dependance JS
 - AssetMapper + importmap (`importmap.php`) : les dependances JS sont vendorees dans `assets/vendor/` (gitignore), aucun bundler ni etape de build.
 - Stimulus : les controleurs dans `assets/controllers/` sont auto-enregistres (convention `xxx_controller.js` → `data-controller="xxx"`). Point d'entree `assets/app.js`.
 - Alpine.js et Bootstrap (+ Popper) sont declares dans `importmap.php` au meme titre que Stimulus/Turbo — pas de bundler dedie. Alpine cohabite avec Stimulus : Stimulus reste le mecanisme de controleurs auto-enregistres, Alpine est utilise localement (ex. composant du simulateur) pour de la reactivite fine sans creer de controleur Stimulus dedie.
-- Turbo est actif : la protection CSRF des formulaires est **stateless** (jeton par header, genere par `assets/controllers/csrf_protection_controller.js` + config `csrf.yaml`/`ux_turbo.yaml`), pas par session.
+- Turbo est actif : la protection CSRF des formulaires est **stateless** (jeton par header, genere par `assets/controllers/csrf_protection_controller.js` + config `csrf.yaml`/`csrf_protection.yaml`/`ux_turbo.yaml`), pas par session.
 
 ### Simulateur de frais reels (fonctionnalite principale)
 
@@ -84,13 +84,13 @@ Dette connue (review finale, non bloquante) : quelques formules d'affichage re-d
 ### CI et qualite
 
 - `.github/workflows/ci.yml` : 3 jobs paralleles (`php-lint`, `php-tests`, `js-checks`) sur PR et push master, token en lecture seule. `js-checks` execute aussi `npm test` (tests du moteur fiscal), en plus du lint/format. La CI appelle **exactement** les scripts composer/npm ci-dessus — pas de commande divergente a maintenir. En CI tout est check-only ; l'autofix (`cs:fix`, `twig:fix`, `lint:fix`, `format`) est reserve au local.
-- Scopes : php-cs-fixer (`@Symfony`) sur `src/` + `tests/` (`migrations/` exclu) ; PHPStan niveau 8 sur `src/` + `tests/` (extension phpstan-symfony) ; twig-cs-fixer sur `templates/` ; eslint/prettier limites a `assets/` (hors `assets/vendor/`). Le toolchain Node sert au lint ET aux tests du moteur fiscal (node --test) — toujours pas de build front (AssetMapper).
+- Scopes : php-cs-fixer (`@Symfony`) sur `src/` + `tests/` (les migrations, dans `src/Migrations/` sous l'espace de noms `App\Migrations`, sont donc analysees) ; PHPStan niveau 8 sur `src/` + `tests/` (extension phpstan-symfony) ; twig-cs-fixer sur `templates/` ; eslint/prettier limites a `assets/` (hors `assets/vendor/`). Le toolchain Node sert au lint ET aux tests du moteur fiscal (node --test) — toujours pas de build front (AssetMapper).
 - **PIEGE — ne pas re-supprimer** : `Kernel::getAllowedEnvs()` porte un `@phpstan-ignore method.unused`. Ce n'est PAS du code mort : c'est le hook framework qui restreint les valeurs d'`APP_ENV` (appele par `KernelTrait` dans vendor, invisible pour PHPStan). Il a deja ete supprime par erreur une fois pour satisfaire PHPStan — la suppression desactive silencieusement l'enforcement.
 
 ### Tests
 
 - PHPUnit 13 en mode strict : `failOnDeprecation`, `failOnNotice` et `failOnWarning` sont actifs — une deprecation fait echouer la suite.
-- `APP_ENV=test` force (voir `.env.test`) ; hashers de mots de passe a cout reduit et sessions mockees en test via les blocs `when@test`.
+- `APP_ENV=test` force (voir `.env.test`) ; hashers de mots de passe a cout reduit et sessions mockees : ce sont les defauts de Symfony 8.2 quand `framework.test` est actif.
 - La suite PHP contient tests/SmokeTest.php (boot du Kernel) et tests/Controller/SimulateurControllerTest.php ; le moteur fiscal JS est couvert par assets/js/engine.test.js (npm test).
 
 ### Variables d'environnement
