@@ -1,6 +1,7 @@
 import './stimulus_bootstrap.js';
 import 'bootstrap';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './styles/fonts.css';
 import './styles/app.css';
 import Alpine from 'alpinejs';
 import {
@@ -187,7 +188,10 @@ Alpine.data('fraisReels', () => ({
     openSim(id) {
         const entry = this.hist.find((h) => h.id === id);
         if (!entry || !entry.sim) return;
-        const sim = JSON.parse(JSON.stringify(entry.sim));
+        // Foreign entries may miss whole sections: fill them from a blank sim.
+        const sim = { ...blankSim(), ...JSON.parse(JSON.stringify(entry.sim)) };
+        if (!sim.repas || typeof sim.repas !== 'object')
+            sim.repas = blankSim().repas;
         // Soft migration for entries saved by older versions of the data shape.
         if (!sim.repas.mois)
             sim.repas.mois = Array.from({ length: 12 }, () => ({

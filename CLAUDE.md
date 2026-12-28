@@ -70,6 +70,8 @@ php bin/console importmap:require <package>      # ajouter une dependance JS
 - Alpine.js et Bootstrap (+ Popper) sont declares dans `importmap.php` au meme titre que Stimulus/Turbo — pas de bundler dedie. Alpine cohabite avec Stimulus : Stimulus reste le mecanisme de controleurs auto-enregistres, Alpine est utilise localement (ex. composant du simulateur) pour de la reactivite fine sans creer de controleur Stimulus dedie.
 - Turbo est actif : la protection CSRF des formulaires est **stateless** (jeton par header, genere par `assets/controllers/csrf_protection_controller.js` + config `csrf.yaml`/`csrf_protection.yaml`/`ux_turbo.yaml`), pas par session.
 
+- **En-tetes de securite / CSP** : `config/packages/nelmio_security.yaml` (nelmio/security-bundle) pose CSP, X-Frame-Options, nosniff, Referrer-Policy et Permissions-Policy, verrouilles par un test fonctionnel. Tout `<script>` inline doit porter `nonce="{{ csp_nonce('script') }}"` (l'importmap le fait deja dans `base.html.twig`). `'unsafe-eval'` est requis par le build standard d'Alpine, `'unsafe-inline'` en style par les attributs `style`/`:style`. Toute ressource tierce (CDN, polices) est bloquee par defaut : les polices sont auto-hebergees dans `assets/fonts/` (`assets/styles/fonts.css`).
+
 ### Simulateur de frais reels (fonctionnalite principale)
 
 App 100 % cote client servie par `SimulateurController` (route `/`). Quatre unites aux frontieres strictes :
