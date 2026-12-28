@@ -43,8 +43,34 @@ test('yearCfg: baremes par annee et fallback', () => {
         max: 14555,
         rev: 2025,
     });
+    assert.deepEqual(yearCfg('2027'), {
+        foyer: 5.5,
+        plafond: 21.4,
+        min: 520,
+        max: 14861,
+        rev: 2026,
+        provisoire: true,
+    });
     assert.equal(yearCfg('1999').rev, 2025);
-    assert.deepEqual(ANNEES, ['2024', '2025', '2026']);
+    assert.deepEqual(ANNEES, ['2024', '2025', '2026', '2027']);
+});
+
+test('declaration 2027: baremes revenus 2026 appliques par calc', () => {
+    const sim = blankSim();
+    sim.annee = '2027';
+    sim.profil.salaire = '4000'; // 10 % = 400 -> plancher 520
+    sim.repas.jours = '100';
+    sim.repas.cout = '30'; // plafonne a 21,40 - 5,50 = 15,90 par repas
+    sim.materiel = [
+        { id: 'a', label: 'Souris', prix: '400', annee: '2026', pct: '50' }, // one shot: 200
+        { id: 'b', label: 'Ecran', prix: '400', annee: '2025', pct: '50' }, // deja deduit: 0
+    ];
+    const c = calc(sim);
+    assert.ok(Math.abs(c.repas - 1590) < 1e-9);
+    assert.equal(c.mat, 200);
+    assert.equal(c.abatt, 520);
+    sim.profil.salaire = '200000';
+    assert.equal(calc(sim).abatt, 14861);
 });
 
 test('repas simple: (min(cout,plafond) - foyer - emp) x jours', () => {

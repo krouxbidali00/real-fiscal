@@ -1,11 +1,22 @@
 // Pure fiscal engine: no DOM, no Alpine. Rules ported from the validated spec.
 
-export const ANNEES = ['2024', '2025', '2026'];
+export const ANNEES = ['2024', '2025', '2026', '2027'];
 
 const YEAR_CFG = {
     2024: { foyer: 5.2, plafond: 20.2, min: 495, max: 14171, rev: 2023 },
     2025: { foyer: 5.35, plafond: 20.7, min: 504, max: 14426, rev: 2024 },
     2026: { foyer: 5.45, plafond: 21.1, min: 509, max: 14555, rev: 2025 },
+    // 2027 (revenus 2026) is provisional: meal values come from the 2026 BOFiP update,
+    // min/max from the 2027 finance bill (adopted 18 Dec 2026, not yet promulgated),
+    // and KM_TABLES still holds the 2023 scale until the early-2027 decree is published.
+    2027: {
+        foyer: 5.5,
+        plafond: 21.4,
+        min: 520,
+        max: 14861,
+        rev: 2026,
+        provisoire: true,
+    },
 };
 
 // Per vehicle: distance brackets [b1, b2] and per-cv rates [a, b, c, e]:
